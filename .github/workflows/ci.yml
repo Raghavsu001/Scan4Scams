@@ -1,0 +1,56 @@
+name: SentinelPay CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Ruff lint
+        run: ruff check .
+      - name: Pytest with coverage
+        env:
+          APP_ENV: test
+          SECRET_KEY: ci-test-secret-key-for-sentinelpay-risk-console-1234567890
+          SEED_ADMIN_PASSWORD: Admin@CiPass2026!
+          SEED_ANALYST_PASSWORD: Analyst@CiPass2026!
+          SEED_VIEWER_PASSWORD: Viewer@CiPass2026!
+        run: pytest -q --cov=app
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: ESLint
+        run: npm run lint
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Vitest suite
+        run: npm run test -- --run
+      - name: Production build
+        run: npm run build
