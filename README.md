@@ -1,68 +1,87 @@
 # SentinelPay Risk Console
 
-**SentinelPay Risk Console** is a full-stack, rule-based fraud & anomaly flagging platform built with **React (Vite + TypeScript + Tailwind CSS)**, **Python (FastAPI + SQLAlchemy 2.x)**, and **SQLite**. Risk analysts inspect deterministically scored transactions, review explainable per-rule breakdowns and customer behavior shifts, triage SLA-tracked cases, run in-memory policy simulations before deployment, and audit every decision and HTTP call.
+SentinelPay Risk Console is a full-stack fraud and anomaly review dashboard built with React (TypeScript), FastAPI, and SQLite.
 
----
+When a payment comes in, the backend scores it against 10 deterministic rules using the customer's baseline behavior (average spend, usual hours, known devices, and cities). Higher-risk transactions are grouped into SLA-tracked cases so analysts can inspect why an alert fired and approve, hold, or flag it with a full audit trail.
 
-## Features
+## What It Does
 
-- **Deterministic Explainable Rule Engine**: 10 configurable rules (amount multiple, velocity burst, off-hours, high-risk merchant category, unrecognized device, location jump, first high-value risky purchase, category mismatch, watchlist match, allowlist discount) producing clamped `0–100` scores, tiers (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), and plain-English explanations.
-- **Integer-Paise Money Handling**: All monetary values are stored as exact integer paise in SQLite and formatted in INR (`en-IN`, e.g., `₹1,25,000.00`) strictly on the frontend.
-- **Auto-Grouped SLA Cases**: Transactions scoring `MEDIUM` or above automatically group into an open customer case within a 24-hour window, with 10× exposure severity bumping and live SLA countdown timers (`CRITICAL` 1h, `HIGH` 4h, `MEDIUM` 24h, `LOW` 72h).
-- **Atomic Analyst Decisions**: Approving, holding, or flagging a transaction updates status, inserts `review_actions`, increments customer prior flags, updates linked cases, and writes `audit_logs` inside a single SQLite transaction.
-- **Dry-Run Policy Simulator**: Test proposed rule weights and thresholds against all stored transactions in memory with before/after tier charts and top changed transactions—without mutating the database.
-- **Enterprise Auth, RBAC & Complete Traceability**:
-  - `bcrypt` (cost 12, 72-byte guard) + strict password complexity policy
-  - HS256 JWT with database-backed revocable `sessions` table
-  - Brute-force lockout (5 consecutive failures → 15-minute lockout)
-  - Role guards enforced on the backend (`ADMIN`, `ANALYST`, `VIEWER`) and mirrored in the UI
-  - Pure ASGI middleware logging every API request/response to `api_logs` with `X-Request-ID` correlation and recursive secret redaction
-  - Formula-injection-safe streaming CSV exports for transactions and audit logs
+- **Rule-based transaction scoring**: Evaluates incoming transactions (single form, CSV batch upload up to 1,000 rows, or seeded data) and produces a `0–100` score, risk tier (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`), and a plain-English breakdown of every triggered rule.
+- **Review queue & case triage**: Analysts can filter/sort the queue, inspect customer behavior shifts (new device, location jump, off-hours, category mismatch), attach notes and reason tags, bulk-approve pending items, or hold/flag transactions with a mandatory justification note. Medium-and-above alerts automatically group into 24-hour customer cases with live SLA countdown timers (`CRITICAL` 1h, `HIGH` 4h, `MEDIUM` 24h, `LOW` 72h).
+- **In-memory rule simulator**: Before changing live rules, admins and analysts can adjust thresholds or weights and run a dry-run preview across all stored transactions to see how many extra or fewer transactions would be flagged. Nothing is saved until an admin applies the change with a version note.
+- **Role-based authentication & account recovery**: Supports `ADMIN`, `ANALYST`, and `VIEWER` roles enforced on the API, self-registration (`ANALYST`/`VIEWER`), login lockout after 5 failed attempts, session revocation on logout, and one-time hashed password reset tokens.
+- **Audit & request logging**: Business actions (decisions, rule edits, logins, exports) are written to `audit_logs` with before/after details and linked via `X-Request-ID` to `api_logs`, where passwords and tokens are redacted automatically.
+- **Exact money handling**: All monetary amounts are stored as integer paise in SQLite and formatted in INR (`en-IN`, e.g. `₹1,25,000.00`) in the browser.
 
----
+## Tech Stack
+
+- **Backend**: Python 3.11+, FastAPI, Uvicorn, SQLAlchemy 2.x, Pydantic v2, PyJWT, `bcrypt`, SQLite (WAL mode, foreign keys enabled)
+- **Frontend**: React 18, Vite, TypeScript (strict), Tailwind CSS, React Router, TanStack Query, Axios, Recharts, lucide-react
+- **Testing & Linting**: pytest, httpx, ruff, Vitest, React Testing Library, MSW, ESLint
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  UI["React + Vite + TS<br/>(TanStack Query, Axios, Recharts)"]
-  MW["Pure ASGI Middleware<br/>(X-Request-ID, Redaction, Security Headers, api_logs)"]
-  API["FastAPI Routers<br/>(RBAC Dependencies & Pydantic v2)"]
-  ENG["Pure Rule Engine<br/>& Case Auto-Grouper"]
-  DB[("SQLite (WAL + FK ON)<br/>backend/data/app.db")]
+  UI["React + Vite + TypeScript"]
+  MW["ASGI Middleware<br/>(X-Request-ID, Redaction, api_logs)"]
+  API["FastAPI Routers & RBAC"]
+  ENG["Rule Engine & Case Grouper"]
+  DB[("SQLite (backend/data/app.db)")]
 
   UI -- "Bearer JWT + JSON / CSV" --> MW
   MW --> API
   API --> ENG
   API --> DB
-  MW -- "Redacted HTTP Log" --> DB
+  MW --> DB
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the full Entity-Relationship Diagram, authentication flow, and request/audit lifecycle, and [docs/api.md](docs/api.md) for the endpoint matrix.
+More details are in [docs/architecture.md](docs/architecture.md) (ERD and auth flow), [docs/api.md](docs/api.md) (endpoint reference), and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) (walkthrough steps).
 
----
+## Project Structure
 
-## Tech Stack
+```text
+.
+├── backend/
+│   ├── app/
+│   │   ├── main.py          # App factory, CORS, health check, error handlers
+│   │   ├── config.py        # Environment settings via pydantic-settings
+│   │   ├── database.py      # SQLite engine, WAL + foreign key PRAGMAs
+│   │   ├── models.py        # 14 SQLAlchemy ORM tables and indexes
+│   │   ├── schemas.py       # Pydantic v2 request/response models
+│   │   ├── security.py      # bcrypt (cost 12), password policy, HS256 JWT
+│   │   ├── deps.py          # Session verification and role guards
+│   │   ├── middleware.py    # Request ID, security headers, secret redaction, api_logs
+│   │   ├── services/        # rule_engine, cases, audit, seeding, export
+│   │   └── routers/         # auth, users, transactions, cases, rules, audit, metrics, admin
+│   ├── tests/               # Unit and integration tests (pytest)
+│   ├── scripts/             # Live API smoke test
+│   ├── seed.py              # Idempotent database seeder
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── api/             # Axios client + typed endpoint helpers
+│   │   ├── components/      # Shared UI kit, layout shell, drawers, ingest modal
+│   │   ├── context/         # AuthContext and ToastContext
+│   │   ├── pages/           # Overview, Queue, Cases, Rules, Audit, Users, API Logs, Auth
+│   │   └── test/            # Vitest + React Testing Library + MSW tests
+│   └── package.json
+└── docs/                    # Architecture diagrams, API table, demo walkthrough
+```
 
-| Layer | Technology |
-| --- | --- |
-| **Backend** | Python 3.11+, FastAPI, Uvicorn, SQLAlchemy 2.x, Pydantic v2, pydantic-settings, PyJWT, bcrypt, pytest, httpx, ruff |
-| **Database** | SQLite (`backend/data/app.db`, WAL mode + `PRAGMA foreign_keys=ON`) |
-| **Frontend** | React 18, Vite, TypeScript (strict), Tailwind CSS, React Router, TanStack Query, Axios, Recharts, lucide-react, Vitest, React Testing Library, MSW |
-
----
-
-## Quick Start (Clean Clone)
+## Getting Started
 
 ### Prerequisites
-- Python 3.11 or 3.12
-- Node.js 20 LTS or 22 LTS (24+ also supported)
 
-### 1. Backend Setup & Seed
+- Python 3.11 or 3.12
+- Node.js 20+ (LTS)
+
+### 1. Backend setup
 
 ```bash
 cd backend
 python -m venv .venv
+
 # Windows:
 .venv\Scripts\activate
 # macOS / Linux:
@@ -72,7 +91,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Create `backend/.env` from `backend/.env.example` and set strong passwords (10+ chars, uppercase, lowercase, digit, symbol):
+Copy the example env file and set passwords that meet the policy (10+ characters, uppercase, lowercase, number, and symbol):
 
 ```bash
 # Windows PowerShell:
@@ -81,26 +100,22 @@ Copy-Item .env.example .env
 # cp .env.example .env
 ```
 
-Initialize and seed the SQLite database (idempotent):
+Seed the local SQLite database and start the API server:
 
 ```bash
 python seed.py
-```
-
-Start the FastAPI backend:
-
-```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-Interactive OpenAPI documentation is available at `http://localhost:8000/docs`.
+Swagger UI is available at `http://localhost:8000/docs`.
 
-### 2. Frontend Setup & Run
+### 2. Frontend setup
 
-Open a second terminal from the repository root:
+In a second terminal:
 
 ```bash
 cd frontend
+
 # Windows PowerShell:
 Copy-Item .env.example .env
 # macOS / Linux:
@@ -112,31 +127,44 @@ npm run dev
 
 Open `http://localhost:5173`.
 
----
+## Demo Accounts
 
-## Seeded Accounts
+The seeder creates four accounts using the passwords configured in `backend/.env` (`SEED_ADMIN_PASSWORD`, `SEED_ANALYST_PASSWORD`, `SEED_VIEWER_PASSWORD`). You can also register a new `ANALYST` or `VIEWER` account from `/signup`.
 
-Passwords are loaded exclusively from `backend/.env` (`SEED_ADMIN_PASSWORD`, `SEED_ANALYST_PASSWORD`, `SEED_VIEWER_PASSWORD`) and stored as `$2b$12$` bcrypt hashes. Never commit `.env`.
-
-| Username | Role | Capabilities |
+| Username | Role | Access |
 | --- | --- | --- |
-| `admin` | `ADMIN` | Full access: rules editing, user management, API logs, seed/reset, decisions |
-| `analyst.priya` | `ANALYST` | Review queue, decisions, notes/tags, cases, dry-run simulate, CSV export, audit log |
+| `admin` | `ADMIN` | Full access (rules editing, user management, API logs, seed/reset, decisions) |
+| `analyst.priya` | `ANALYST` | Queue triage, transaction/CSV ingest, decisions, notes/tags, cases, rule dry-run, exports, audit log |
 | `analyst.rahul` | `ANALYST` | Same as `analyst.priya` |
-| `viewer.anita` | `VIEWER` | Read-only dashboards, queue, cases, and rules |
+| `viewer.anita` | `VIEWER` | Read-only access to Overview, Review Queue, Cases, and Rules |
 
----
+## Scoring Rules
 
-## Running Tests, Lint & Build
+Each rule contributes points when triggered; the final score is clamped to `0–100` (`LOW` 0–29, `MEDIUM` 30–59, `HIGH` 60–79, `CRITICAL` 80–100).
 
-### Backend
+| Rule Key | Default Condition | Points |
+| --- | --- | ---: |
+| `AMOUNT_MULTIPLE` | Amount >= `5.0x` customer's average spend | `+30` |
+| `VELOCITY_BURST` | `4` or more transactions within `10` minutes | `+25` |
+| `OFF_HOURS` | Transaction hour between `00:00` and `05:00` UTC | `+15` |
+| `HIGH_RISK_CATEGORY` | `crypto`, `gambling`, `wire_transfer`, `gift_cards`, `forex` | `+20` |
+| `NEW_DEVICE` | Device ID not in customer's known devices | `+15` |
+| `LOCATION_JUMP` | City not in known cities, or foreign country | `+20` |
+| `FIRST_HIGH_VALUE_RISKY` | First purchase in a risky category >= `₹50,000.00` | `+25` |
+| `MERCHANT_CATEGORY_MISMATCH` | First time using category and amount > customer average | `+10` |
+| `WATCHLIST_MATCH` | Customer is on the internal watchlist | `+40` |
+| `ALLOWLIST_DISCOUNT` | Customer is on the verified allowlist | `-30` |
+
+## Running Tests and Checks
+
+**Backend**
 ```bash
 cd backend
 ruff check .
 pytest -q --cov=app
 ```
 
-### Frontend
+**Frontend**
 ```bash
 cd frontend
 npm run lint
@@ -145,50 +173,16 @@ npm run test -- --run
 npm run build
 ```
 
----
+## Security & Design Notes
 
-## Scoring Rules Reference
+- Passwords are hashed directly with `bcrypt` (cost 12) and inputs longer than 72 UTF-8 bytes are rejected.
+- In non-dev environments (`APP_ENV` other than `dev`/`test`), the server refuses to start if `SECRET_KEY` is still the default or shorter than 32 characters.
+- Password reset tokens are stored as SHA-256 hashes, expire after 15 minutes, are single-use, and revoke all existing sessions once used. In local dev mode, the token is previewed in the UI since no external email service is configured.
+- Multi-table updates such as analyst decisions run inside a single SQLite transaction and roll back completely if an error occurs.
+- CSV exports prefix cells starting with `=`, `+`, `-`, or `@` with a single quote to guard against spreadsheet formula injection.
 
-| Rule Key | Default Threshold / Params | Default Weight | Description |
-| --- | --- | ---: | --- |
-| `AMOUNT_MULTIPLE` | `5.0x` customer average | `+30` | Triggers when `amount_paise >= threshold * avg_txn_paise` |
-| `VELOCITY_BURST` | `4` txns in `10` min | `+25` | Rapid burst of customer transactions in rolling window |
-| `OFF_HOURS` | `00:00–05:00` UTC | `+15` | Late-night / early-morning transaction activity |
-| `HIGH_RISK_CATEGORY` | `crypto, gambling, wire_transfer, gift_cards, forex` | `+20` | Elevated-risk merchant category |
-| `NEW_DEVICE` | Not in `known_devices` | `+15` | Unrecognized device fingerprint |
-| `LOCATION_JUMP` | Unknown city or foreign country | `+20` | Transaction outside customer's known locations |
-| `FIRST_HIGH_VALUE_RISKY` | `>= ₹50,000.00` (`5000000` paise) | `+25` | First-ever purchase in a risky category above threshold |
-| `MERCHANT_CATEGORY_MISMATCH` | Unseen category & `> avg_txn_paise` | `+10` | First transaction in category exceeding average spend |
-| `WATCHLIST_MATCH` | `watchlist_status == WATCHLIST` | `+40` | Customer flagged on internal watchlist |
-| `ALLOWLIST_DISCOUNT` | `watchlist_status == ALLOWLIST` | `-30` | Verified allowlist risk score reduction |
+## Limitations
 
-Final score is clamped to `[0, 100]` and mapped to tiers: `LOW` (`0–29`), `MEDIUM` (`30–59`), `HIGH` (`60–79`), `CRITICAL` (`80–100`).
-
----
-
-## Screenshots
-
-Save demo captures into `docs/screenshots/` for showcase presentation:
-- `docs/screenshots/01-overview.png` — Executive KPI overview & Recharts analytics
-- `docs/screenshots/02-queue-drawer.png` — Review Queue with Risk Breakdown & Customer Behavior Shifts drawer
-- `docs/screenshots/03-rule-simulator.png` — Rules & Dry-Run Policy Simulator impact comparison
-- `docs/screenshots/04-audit-trail.png` — Audit Log with Before/After JSON diff & Request ID linkage
-
----
-
-## Security Notes
-
-- Passwords hashed with `bcrypt` cost 12; inputs exceeding 72 UTF-8 bytes are rejected explicitly.
-- Application refuses to boot in non-dev environments (`APP_ENV != dev/test`) if `SECRET_KEY` is default or under 32 characters.
-- Sensitive keys (`password`, `new_password`, `current_password`, `token`, `access_token`, `authorization`, `password_hash`) are recursively redacted before storing in `api_logs`.
-- All SQL queries use SQLAlchemy ORM / parameterized bindings; CSV exports neutralize spreadsheet formula prefixes (`=`, `+`, `-`, `@`).
-- Request bodies are capped at 2 MB; responses include `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `X-Request-ID`.
-
----
-
-## Known Limitations & Roadmap
-
-- **SQLite single-node persistence**: Ideal for local risk sandboxes and demos; production deployments can switch `DATABASE_URL` to PostgreSQL with Alembic migrations.
-- **Deterministic rules only**: Future roadmap includes shadow ML anomaly scores alongside deterministic rules, webhook alert delivery, and bulk queue disposition actions.
-
-See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for a guided 3-minute walkthrough.
+- Uses SQLite locally for zero-config setup; for multi-instance deployment, `DATABASE_URL` would need to point to PostgreSQL with migrations.
+- Runs as a standalone sandbox without live card/UPI payment rail integrations, so flagging a transaction updates internal risk records rather than declining a live payment.
+- Password reset uses a local dev preview instead of an external SMTP provider.
