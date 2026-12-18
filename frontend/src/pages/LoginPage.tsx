@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { ApiError } from '@/api/client';
 import { useAuth } from '@/context/AuthContext';
@@ -143,12 +143,20 @@ export function LoginPage() {
             />
 
             <div>
-              <label
-                htmlFor="login-password"
-                className="mb-1 block text-xs font-medium text-ink"
-              >
-                Password
-              </label>
+              <div className="mb-1 flex items-center justify-between">
+                <label
+                  htmlFor="login-password"
+                  className="block text-xs font-medium text-ink"
+                >
+                  Password
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className="text-xs font-medium text-brand hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <input
                   id="login-password"
@@ -181,6 +189,13 @@ export function LoginPage() {
               Sign in
             </Button>
           </form>
+
+          <p className="mt-5 text-center text-sm text-ink-muted">
+            New to SentinelPay?{' '}
+            <Link to="/signup" className="font-semibold text-brand hover:underline">
+              Create an account
+            </Link>
+          </p>
 
           <div className="mt-8 rounded-lg border border-line bg-slate-50 p-4 text-xs text-ink-muted">
             <p className="font-semibold text-ink">Seeded demo accounts</p>

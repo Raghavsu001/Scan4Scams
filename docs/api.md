@@ -20,6 +20,9 @@ All error responses follow the envelope:
 | --- | --- | --- | --- |
 | `GET` | `/health` | Public | Service health, DB check, app version |
 | `POST` | `/auth/login` | Public | Authenticate with lockout protection; returns HS256 JWT |
+| `POST` | `/auth/signup` | Public | Self-register a new `VIEWER` or `ANALYST` account (bcrypt cost 12) and open session |
+| `POST` | `/auth/forgot-password` | Public | Generate single-use SHA-256 hashed reset token (15-min TTL) in `password_reset_tokens` |
+| `POST` | `/auth/reset-password` | Public | Verify reset token, update bcrypt hash, clear lockout, revoke active sessions |
 | `POST` | `/auth/logout` | Any authenticated | Revoke current session `jti` |
 | `GET` | `/auth/me` | Any authenticated | Return current user profile (never includes password hash) |
 | `POST` | `/auth/change-password` | Any authenticated | Self-service password rotation enforcing complexity policy |

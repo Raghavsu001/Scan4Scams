@@ -6,6 +6,9 @@ import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { AppShell } from '@/components/layout/AppShell';
 import { ProtectedRoute, RoleRoute } from '@/components/auth/ProtectedRoute';
 import { LoginPage } from '@/pages/LoginPage';
+import { SignUpPage } from '@/pages/SignUpPage';
+import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
 import { OverviewPage } from '@/pages/OverviewPage';
 import { ReviewQueuePage } from '@/pages/ReviewQueuePage';
 import { CasesPage } from '@/pages/CasesPage';
@@ -28,6 +31,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignUpPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route
         element={
           <ProtectedRoute>

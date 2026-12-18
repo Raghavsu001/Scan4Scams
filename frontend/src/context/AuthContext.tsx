@@ -14,6 +14,13 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   hasRole: (...roles: Role[]) => boolean;
   login: (username: string, password: string) => Promise<User>;
+  signup: (payload: {
+    username: string;
+    full_name: string;
+    email: string;
+    password: string;
+    role: 'VIEWER' | 'ANALYST';
+  }) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -97,6 +104,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [scheduleAutoLogout],
   );
 
+  const signup = useCallback(
+    async (payload: {
+      username: string;
+      full_name: string;
+      email: string;
+      password: string;
+      role: 'VIEWER' | 'ANALYST';
+    }): Promise<User> => {
+      const res = await authApi.signup(payload);
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, res.access_token);
+      sessionStorage.setItem(TOKEN_EXPIRY_KEY, res.expires_at);
+      setUser(res.user);
+      scheduleAutoLogout(res.expires_at);
+      return res.user;
+    },
+    [scheduleAutoLogout],
+  );
+
   const logout = useCallback(async () => {
     try {
       if (sessionStorage.getItem(TOKEN_STORAGE_KEY)) {
@@ -125,6 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated: Boolean(user),
         hasRole,
         login,
+        signup,
         logout,
         refreshUser,
       }}

@@ -5,6 +5,7 @@
 ```mermaid
 erDiagram
   users ||--o{ sessions : "has"
+  users ||--o{ password_reset_tokens : "resets"
   users ||--o{ review_actions : "performs"
   users ||--o{ notes : "authors"
   users ||--o{ tags : "applies"

@@ -25,12 +25,14 @@ SENSITIVE_KEYS = {
     "current_password",
     "token",
     "access_token",
+    "reset_token",
+    "dev_reset_token",
     "authorization",
     "password_hash",
 }
 
 _SENSITIVE_TEXT_PATTERN = re.compile(
-    r'("(?:password|new_password|current_password|token|access_token|authorization|password_hash)"\s*:\s*)"[^"]*"',
+    r'("(?:password|new_password|current_password|token|access_token|reset_token|dev_reset_token|authorization|password_hash)"\s*:\s*)"[^"]*"',
     re.IGNORECASE,
 )
 

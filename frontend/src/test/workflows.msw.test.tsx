@@ -74,6 +74,59 @@ const SAMPLE_TXN = {
 
 const server = setupServer(
   http.get(`${API_BASE_URL}/auth/me`, () => HttpResponse.json(currentUser)),
+  http.post(`${API_BASE_URL}/auth/signup`, async ({ request }) => {
+    const body = (await request.json()) as Record<string, string>;
+    return HttpResponse.json(
+      {
+        access_token: 'new-user-jwt',
+        token_type: 'bearer',
+        expires_at: new Date(Date.now() + 3600_000).toISOString(),
+        user: {
+          ...ANALYST_USER,
+          id: 99,
+          username: body.username,
+          full_name: body.full_name,
+          email: body.email,
+          role: body.role || 'VIEWER',
+        },
+      },
+      { status: 201 },
+    );
+  }),
+  http.post(`${API_BASE_URL}/auth/forgot-password`, () =>
+    HttpResponse.json({
+      status: 'ok',
+      message: 'If an active account matches that username or email, a one-time password reset token has been generated.',
+      expires_in_minutes: 15,
+      dev_reset_token: 'sp_mock_reset_token_123456',
+    }),
+  ),
+  http.post(`${API_BASE_URL}/auth/reset-password`, () =>
+    HttpResponse.json({
+      status: 'ok',
+      message: 'Password has been reset. You can now sign in with your new password.',
+    }),
+  ),
+  http.get(`${API_BASE_URL}/metrics`, () =>
+    HttpResponse.json({
+      total_volume_paise: 12_500_000,
+      previous_volume_paise: 10_000_000,
+      transaction_count: 1,
+      previous_transaction_count: 1,
+      pending_queue_count: 1,
+      flag_rate_pct: 10,
+      previous_flag_rate_pct: 8,
+      flagged_value_paise: 1_250_000,
+      previous_flagged_value_paise: 1_000_000,
+      sla_breached_case_count: 0,
+      open_case_count: 1,
+      tier_distribution: { LOW: 0, MEDIUM: 0, HIGH: 0, CRITICAL: 1 },
+      status_counts: { PENDING: 1, APPROVED: 0, ON_HOLD: 0, FLAGGED: 0 },
+      daily_trend: [],
+      top_triggered_rules: [],
+      generated_at: '2026-12-09T10:00:00Z',
+    }),
+  ),
   http.get(`${API_BASE_URL}/transactions`, ({ request }) => {
     const url = new URL(request.url);
     lastQueueSearch = url.searchParams.get('search') ?? '';
@@ -233,5 +286,33 @@ describe('MSW integration workflows', () => {
     const dryRunBtn = await screen.findByRole('button', { name: /Dry-Run Preview/i });
     await user.click(dryRunBtn);
     expect(await screen.findByText(/Preview only — nothing has been saved/i)).toBeInTheDocument();
+  });
+
+  it('supports self-signup and forgot/reset password flows', async () => {
+    const user = userEvent.setup();
+
+    // Sign-up flow
+    renderAppAt('/signup');
+    await user.type(await screen.findByLabelText(/Full Name/i), 'Meera Krishnan');
+    await user.type(screen.getByLabelText(/^Username$/i), 'analyst.meera');
+    await user.type(screen.getByLabelText(/Email Address/i), 'meera@sentinelpay.local');
+    await user.type(screen.getByLabelText(/^Password$/i), 'Strong@SignUp2026!');
+    await user.type(screen.getByLabelText(/Confirm Password/i), 'Strong@SignUp2026!');
+    await user.click(screen.getByRole('button', { name: /Create account/i }));
+    expect(await screen.findByText(/Risk Overview/i)).toBeInTheDocument();
+
+    // Clear session and test Forgot -> Reset Password flow
+    sessionStorage.clear();
+    renderAppAt('/forgot-password');
+    await user.type(await screen.findByLabelText(/Username or Email/i), 'meera@sentinelpay.local');
+    await user.click(screen.getByRole('button', { name: /Generate Reset Token/i }));
+    expect(await screen.findByTestId('dev-reset-token')).toHaveTextContent('sp_mock_reset_token_123456');
+
+    await user.click(screen.getByRole('button', { name: /Continue to Reset Password/i }));
+    expect(await screen.findByDisplayValue('sp_mock_reset_token_123456')).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^New Password$/i), 'Updated@Reset2026!');
+    await user.type(screen.getByLabelText(/Confirm New Password/i), 'Updated@Reset2026!');
+    await user.click(screen.getByRole('button', { name: /Reset Password/i }));
+    expect(await screen.findByText(/Password updated successfully/i)).toBeInTheDocument();
   });
 });

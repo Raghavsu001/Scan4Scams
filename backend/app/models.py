@@ -89,6 +89,23 @@ class LoginAttempt(Base):
     created_at: Mapped[str] = mapped_column(String(32), default=utc_now_iso, index=True, nullable=False)
 
 
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    expires_at: Mapped[str] = mapped_column(String(32), nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    used_at: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    requested_ip: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[str] = mapped_column(String(32), default=utc_now_iso, index=True, nullable=False)
+
+    user: Mapped["User"] = relationship()
+
+
 class Customer(Base):
     __tablename__ = "customers"
 

@@ -58,6 +58,30 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=10, max_length=128)
 
 
+class SignUpRequest(BaseModel):
+    username: str = Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9._-]+$")
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=5, max_length=160, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    password: str = Field(min_length=10, max_length=128)
+    role: Literal["VIEWER", "ANALYST"] = "VIEWER"
+
+
+class ForgotPasswordRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=160)
+
+
+class ForgotPasswordResponse(BaseModel):
+    status: str = "ok"
+    message: str
+    expires_in_minutes: int
+    dev_reset_token: str | None = None
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=256)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
 # --- Users (Admin) ---
 
 

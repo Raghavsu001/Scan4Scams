@@ -29,6 +29,37 @@ export const authApi = {
     const { data } = await apiClient.post<LoginResponse>('/auth/login', { username, password });
     return data;
   },
+  async signup(payload: {
+    username: string;
+    full_name: string;
+    email: string;
+    password: string;
+    role: 'VIEWER' | 'ANALYST';
+  }): Promise<LoginResponse> {
+    const { data } = await apiClient.post<LoginResponse>('/auth/signup', payload);
+    return data;
+  },
+  async forgotPassword(identifier: string): Promise<{
+    status: string;
+    message: string;
+    expires_in_minutes: number;
+    dev_reset_token: string | null;
+  }> {
+    const { data } = await apiClient.post<{
+      status: string;
+      message: string;
+      expires_in_minutes: number;
+      dev_reset_token: string | null;
+    }>('/auth/forgot-password', { identifier });
+    return data;
+  },
+  async resetPassword(token: string, new_password: string): Promise<{ status: string; message: string }> {
+    const { data } = await apiClient.post<{ status: string; message: string }>('/auth/reset-password', {
+      token,
+      new_password,
+    });
+    return data;
+  },
   async logout(): Promise<void> {
     await apiClient.post('/auth/logout');
   },
