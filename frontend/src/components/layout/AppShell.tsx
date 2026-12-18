@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -50,6 +50,25 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [pwModalOpen, setPwModalOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [menuOpen]);
 
   const visibleNav = NAV_ITEMS.filter((item) => user && item.roles.includes(user.role));
 
@@ -87,10 +106,10 @@ export function AppShell() {
               end={item.to === '/'}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                `flex items-center gap-3 rounded-lg border-l-[3px] px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-brand-soft text-brand'
-                    : 'text-ink-muted hover:bg-slate-100 hover:text-ink'
+                    ? 'border-brand bg-brand-soft text-brand'
+                    : 'border-transparent text-ink-muted hover:bg-slate-100 hover:text-ink'
                 }`
               }
             >
@@ -184,7 +203,7 @@ export function AppShell() {
 
             {user && <RoleBadge role={user.role} />}
 
-            <div className="relative">
+            <div ref={menuRef} className="relative">
               <button
                 type="button"
                 aria-label="User account menu"

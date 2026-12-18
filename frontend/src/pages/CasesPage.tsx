@@ -104,9 +104,11 @@ export function CasesPage() {
       key: 'customer',
       header: 'Customer',
       render: (row) => (
-        <div>
-          <p className="font-medium text-ink">{row.customer_name}</p>
-          <p className="font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
+        <div className="min-w-0 max-w-[180px]">
+          <p className="truncate font-medium text-ink" title={row.customer_name}>
+            {row.customer_name}
+          </p>
+          <p className="truncate font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
         </div>
       ),
     },
@@ -297,26 +299,26 @@ export function CasesPage() {
           />
         ) : detail ? (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 rounded-card border border-line bg-slate-50 p-4 text-xs">
-              <div>
+            <div className="grid grid-cols-1 gap-3 rounded-card border border-line bg-slate-50 p-4 text-xs sm:grid-cols-2">
+              <div className="min-w-0">
                 <span className="text-ink-muted">Total Exposure</span>
-                <p className="mt-0.5 text-lg font-bold text-ink">
+                <p className="mt-0.5 truncate text-lg font-bold text-ink">
                   <MoneyText paise={detail.total_amount_paise} />
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-ink-muted">Customer Baseline Avg</span>
-                <p className="mt-0.5 text-lg font-bold text-ink">
+                <p className="mt-0.5 truncate text-lg font-bold text-ink">
                   <MoneyText paise={detail.customer.avg_txn_paise} />
                 </p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-ink-muted">Opened At</span>
-                <p className="mt-0.5 font-medium text-ink">{formatLocalDateTime(detail.opened_at)}</p>
+                <p className="mt-0.5 break-words font-medium text-ink">{formatLocalDateTime(detail.opened_at)}</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <span className="text-ink-muted">Assignee</span>
-                <p className="mt-0.5 font-medium text-ink">{detail.assignee_name || 'Unassigned'}</p>
+                <p className="mt-0.5 break-words font-medium text-ink">{detail.assignee_name || 'Unassigned'}</p>
               </div>
             </div>
 

@@ -92,12 +92,12 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4 ${className}`}>
-      <div>
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+    <div className={`flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4 ${className}`}>
+      <div className="min-w-0 flex-1">
+        <h2 className="break-words text-base font-semibold leading-snug text-ink">{title}</h2>
+        {subtitle && <p className="mt-0.5 break-words text-xs leading-relaxed text-ink-muted">{subtitle}</p>}
       </div>
-      {action && <div>{action}</div>}
+      {action && <div className="shrink-0">{action}</div>}
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function RiskTierBadge({ tier }: { tier: RiskTier }) {
   const style = getRiskTierBadgeStyle(tier);
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${style.className}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide ${style.className}`}
     >
       {style.label}
     </span>
@@ -119,7 +119,7 @@ export function StatusBadge({ status }: { status: TxnStatus | CaseStatus }) {
   const style = getStatusBadgeStyle(status);
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${style.className}`}
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${style.className}`}
     >
       {style.label}
     </span>
@@ -134,7 +134,7 @@ export function RoleBadge({ role }: { role: Role }) {
         ? 'bg-blue-50 text-blue-700 border border-blue-200'
         : 'bg-slate-100 text-slate-700 border border-slate-200';
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cls}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${cls}`}>
       {role}
     </span>
   );
@@ -148,7 +148,7 @@ export function Badge({
   className?: string;
 }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-medium ${className}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-medium ${className}`}>
       {children}
     </span>
   );
@@ -377,15 +377,15 @@ export function Modal({
         className={`w-full ${maxWidth} rounded-card border border-line bg-white shadow-xl`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
-          <div>
-            <h3 className="text-base font-semibold text-ink">{title}</h3>
-            {description && <p className="mt-0.5 text-xs text-ink-muted">{description}</p>}
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words text-base font-semibold leading-snug text-ink">{title}</h3>
+            {description && <p className="mt-0.5 break-words text-xs leading-relaxed text-ink-muted">{description}</p>}
           </div>
           <button
             type="button"
             aria-label="Close modal"
             onClick={onClose}
-            className="rounded-lg p-1 text-ink-subtle hover:bg-slate-100 hover:text-ink"
+            className="shrink-0 rounded-lg p-1 text-ink-subtle hover:bg-slate-100 hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -698,6 +698,7 @@ export function Pagination({
 export interface DataColumn<T> {
   key: string;
   header: string;
+  headerNode?: React.ReactNode;
   sortable?: boolean;
   align?: 'left' | 'right';
   render: (row: T) => React.ReactNode;
@@ -752,7 +753,9 @@ export function DataTable<T extends { id: number | string }>({
                   scope="col"
                   className={`whitespace-nowrap px-4 py-3 ${col.align === 'right' ? 'text-right' : 'text-left'}`}
                 >
-                  {col.sortable && onSort ? (
+                  {col.headerNode ? (
+                    col.headerNode
+                  ) : col.sortable && onSort ? (
                     <button
                       type="button"
                       onClick={() => onSort(col.key)}
@@ -813,7 +816,7 @@ export function DataTable<T extends { id: number | string }>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`whitespace-nowrap px-4 py-3 text-sm ${
+                      className={`whitespace-nowrap px-4 py-3.5 align-middle text-sm ${
                         col.align === 'right' ? 'text-right' : 'text-left'
                       }`}
                     >

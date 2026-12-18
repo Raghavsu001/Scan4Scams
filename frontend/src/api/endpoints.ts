@@ -116,6 +116,32 @@ export const transactionsApi = {
   async removeTag(id: number, tag: ReasonTag): Promise<void> {
     await apiClient.delete(`/transactions/${id}/tags/${tag}`);
   },
+  async create(payload: {
+    txn_ref?: string;
+    customer_id?: number;
+    customer_code?: string;
+    amount_paise: number;
+    currency?: string;
+    merchant_name: string;
+    merchant_category: string;
+    channel: string;
+    device_id: string;
+    ip_address: string;
+    city: string;
+    country: string;
+    txn_time?: string;
+  }): Promise<TransactionListItem> {
+    const { data } = await apiClient.post<TransactionListItem>('/transactions', payload);
+    return data;
+  },
+  async uploadCsv(file: File): Promise<BatchCreateResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const { data } = await apiClient.post<BatchCreateResponse>('/transactions/batch', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return data;
+  },
   async createBatch(
     transactions: Array<{
       customer_code?: string;

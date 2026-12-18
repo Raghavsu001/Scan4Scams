@@ -127,6 +127,34 @@ const server = setupServer(
       generated_at: '2026-12-09T10:00:00Z',
     }),
   ),
+  http.get(`${API_BASE_URL}/customers`, () =>
+    HttpResponse.json([
+      {
+        id: 1,
+        customer_code: 'CUST-1001',
+        name: 'Aarav Sharma',
+        home_city: 'Chennai',
+        home_country: 'India',
+        avg_txn_paise: 500_000,
+        typical_start_hour: 8,
+        typical_end_hour: 22,
+        known_devices: ['DEV-001-A'],
+        known_cities: ['Chennai'],
+        total_prior_flags: 0,
+        watchlist_status: 'NONE',
+      },
+    ]),
+  ),
+  http.post(`${API_BASE_URL}/transactions`, () =>
+    HttpResponse.json(
+      {
+        ...SAMPLE_TXN,
+        id: 202,
+        txn_ref: 'TXN-NEW-202',
+      },
+      { status: 201 },
+    ),
+  ),
   http.get(`${API_BASE_URL}/transactions`, ({ request }) => {
     const url = new URL(request.url);
     lastQueueSearch = url.searchParams.get('search') ?? '';
@@ -314,5 +342,27 @@ describe('MSW integration workflows', () => {
     await user.type(screen.getByLabelText(/Confirm New Password/i), 'Updated@Reset2026!');
     await user.click(screen.getByRole('button', { name: /Reset Password/i }));
     expect(await screen.findByText(/Password updated successfully/i)).toBeInTheDocument();
+  });
+
+  it('supports ingesting a new transaction and bulk approving selected queue rows', async () => {
+    currentUser = ANALYST_USER;
+    sessionStorage.setItem(TOKEN_STORAGE_KEY, 'mock-jwt');
+    const user = userEvent.setup();
+
+    renderAppAt('/queue');
+    expect(await screen.findByText('TXN-20260101')).toBeInTheDocument();
+
+    // Open New Transaction / CSV modal and submit a preset suspicious txn
+    await user.click(screen.getByRole('button', { name: /New Transaction \/ CSV/i }));
+    await user.click(await screen.findByRole('button', { name: /Fill Suspicious Txn/i }));
+    await user.click(screen.getByRole('button', { name: /Submit & Score/i }));
+    expect(await screen.findByText('TXN-NEW-202')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Close$/i }));
+
+    // Select checkbox and trigger Bulk Approve Selected
+    await user.click(screen.getByLabelText('Select transaction TXN-20260101'));
+    await user.click(screen.getByRole('button', { name: /Approve Selected/i }));
+    await user.click(screen.getByRole('button', { name: /Confirm Bulk Approve/i }));
+    await waitFor(() => expect(lastDecisionPayload?.decision).toBe('APPROVED'));
   });
 });

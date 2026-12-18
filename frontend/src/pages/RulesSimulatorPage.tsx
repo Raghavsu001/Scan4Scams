@@ -408,6 +408,11 @@ export function RulesSimulatorPage() {
       )}
 
       {/* Rules Cards */}
+      <div className="rounded-lg border border-blue-200 bg-blue-50/70 px-4 py-2.5 text-xs text-blue-900">
+        <strong>How rule updates apply:</strong> Saved rule changes take effect immediately for all
+        newly ingested transactions while preserving historical audit scores. Use{' '}
+        <strong>Dry-Run Preview</strong> above to model impact across all stored transactions first.
+      </div>
       {isLoading ? (
         <div className="grid gap-4 lg:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -435,9 +440,9 @@ export function RulesSimulatorPage() {
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-sm font-semibold text-ink">{rule.name}</h2>
+                        <h2 className="break-words text-sm font-semibold text-ink">{rule.name}</h2>
                         <Badge className="bg-slate-100 font-mono text-ink border border-line">
                           v{rule.version}
                         </Badge>
@@ -447,8 +452,8 @@ export function RulesSimulatorPage() {
                           </Badge>
                         )}
                       </div>
-                      <p className="mt-0.5 font-mono text-[11px] text-ink-subtle">{rule.rule_key}</p>
-                      <p className="mt-1.5 text-xs text-ink-muted">{rule.description}</p>
+                      <p className="mt-0.5 break-all font-mono text-[11px] text-ink-subtle">{rule.rule_key}</p>
+                      <p className="mt-1.5 break-words text-xs leading-relaxed text-ink-muted">{rule.description}</p>
                     </div>
 
                     <label className="inline-flex cursor-pointer items-center gap-2 shrink-0">

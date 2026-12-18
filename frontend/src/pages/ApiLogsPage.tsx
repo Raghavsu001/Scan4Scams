@@ -157,7 +157,7 @@ export function ApiLogsPage() {
                           <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-muted">
                             {formatLocalDateTime(row.timestamp)}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink">
+                          <td className="max-w-[260px] truncate px-4 py-3 font-mono text-xs text-ink" title={`${row.method} ${row.path}`}>
                             <span className="mr-1.5 font-bold">{row.method}</span>
                             {row.path}
                           </td>

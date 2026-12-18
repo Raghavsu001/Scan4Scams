@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { Download, RotateCcw, Search } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, Download, PlusCircle, RotateCcw, Search, X } from 'lucide-react';
 import { ApiError } from '@/api/client';
 import { exportApi, transactionsApi, type TransactionFilters } from '@/api/endpoints';
 import { useAuth } from '@/context/AuthContext';
@@ -10,6 +10,7 @@ import type { TransactionListItem } from '@/types/api';
 import {
   Button,
   Card,
+  ConfirmModal,
   DataTable,
   Input,
   MoneyText,
@@ -21,22 +22,28 @@ import {
 } from '@/components/ui';
 import { formatLocalDateTime } from '@/utils/format';
 import { TransactionDetailDrawer } from '@/components/transactions/TransactionDetailDrawer';
+import { IngestTransactionModal } from '@/components/transactions/IngestTransactionModal';
 
 export function ReviewQueuePage() {
   const { hasRole } = useAuth();
   const { notifySuccess, notifyError } = useToast();
+  const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedTxnId, setSelectedTxnId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [exporting, setExporting] = useState(false);
+  const [ingestOpen, setIngestOpen] = useState(false);
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
 
   const canAct = hasRole('ADMIN', 'ANALYST');
 
   const filters: TransactionFilters = useMemo(() => {
     const minRupees = searchParams.get('min_rupees');
     const maxRupees = searchParams.get('max_rupees');
-    const minPaise = minRupees && !Number.isNaN(Number(minRupees)) ? Math.round(Number(minRupees) * 100) : undefined;
-    const maxPaise = maxRupees && !Number.isNaN(Number(maxRupees)) ? Math.round(Number(maxRupees) * 100) : undefined;
+    const minPaise =
+      minRupees && !Number.isNaN(Number(minRupees)) ? Math.round(Number(minRupees) * 100) : undefined;
+    const maxPaise =
+      maxRupees && !Number.isNaN(Number(maxRupees)) ? Math.round(Number(maxRupees) * 100) : undefined;
     return {
       status: searchParams.get('status') || undefined,
       risk_tier: searchParams.get('risk_tier') || undefined,
@@ -57,6 +64,42 @@ export function ReviewQueuePage() {
     queryFn: () => transactionsApi.list(filters),
   });
 
+  const rows = data?.items ?? [];
+  const actionableRows = rows.filter((r) => r.status === 'PENDING' || r.status === 'ON_HOLD');
+  const allActionableSelected =
+    actionableRows.length > 0 && actionableRows.every((r) => selectedIds.includes(r.id));
+
+  const bulkApproveMutation = useMutation({
+    mutationFn: async (ids: number[]) => {
+      const results = await Promise.allSettled(
+        ids.map((id) =>
+          transactionsApi.decide(id, 'APPROVED', 'Bulk approved by analyst after queue review.'),
+        ),
+      );
+      const succeeded = results.filter((r) => r.status === 'fulfilled').length;
+      const failed = results.length - succeeded;
+      return { succeeded, failed };
+    },
+    onSuccess: async ({ succeeded, failed }) => {
+      setBulkConfirmOpen(false);
+      setSelectedIds([]);
+      if (succeeded > 0) {
+        notifySuccess(
+          `Approved ${succeeded} transaction${succeeded === 1 ? '' : 's'}`,
+          failed > 0 ? `${failed} could not be updated (already finalized).` : 'All selected items persisted and audited.',
+        );
+      } else {
+        notifyError(new Error('None of the selected transactions could be approved.'), 'Bulk approve failed');
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['metrics'] }),
+        queryClient.invalidateQueries({ queryKey: ['cases'] }),
+      ]);
+    },
+    onError: (err) => notifyError(err, 'Bulk approve failed'),
+  });
+
   function updateParam(key: string, value: string) {
     const next = new URLSearchParams(searchParams);
     if (value) {
@@ -68,6 +111,7 @@ export function ReviewQueuePage() {
       next.set('page', '1');
     }
     setSearchParams(next);
+    setSelectedIds([]);
   }
 
   function handleSort(colKey: string) {
@@ -104,22 +148,45 @@ export function ReviewQueuePage() {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
+  const toggleSelectAllOnPage = () => {
+    if (allActionableSelected) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(actionableRows.map((r) => r.id));
+    }
+  };
+
   const columns: DataColumn<TransactionListItem>[] = [
     ...(canAct
       ? [
           {
             key: 'select',
             header: '',
-            render: (row: TransactionListItem) => (
+            headerNode: (
               <input
                 type="checkbox"
-                aria-label={`Select transaction ${row.txn_ref}`}
-                checked={selectedIds.includes(row.id)}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => toggleSelect(row.id)}
-                className="h-4 w-4 rounded border-line text-brand focus:ring-brand"
+                aria-label="Select all reviewable transactions on this page"
+                checked={allActionableSelected}
+                disabled={actionableRows.length === 0}
+                onChange={toggleSelectAllOnPage}
+                className="h-4 w-4 rounded border-line text-brand focus:ring-brand disabled:opacity-40"
               />
             ),
+            render: (row: TransactionListItem) => {
+              const locked = row.status === 'APPROVED' || row.status === 'FLAGGED';
+              return (
+                <input
+                  type="checkbox"
+                  aria-label={`Select transaction ${row.txn_ref}`}
+                  checked={selectedIds.includes(row.id)}
+                  disabled={locked}
+                  title={locked ? `Already finalized (${row.status})` : 'Select for bulk action'}
+                  onClick={(e) => e.stopPropagation()}
+                  onChange={() => toggleSelect(row.id)}
+                  className="h-4 w-4 rounded border-line text-brand focus:ring-brand disabled:cursor-not-allowed disabled:opacity-35"
+                />
+              );
+            },
           },
         ]
       : []),
@@ -127,9 +194,11 @@ export function ReviewQueuePage() {
       key: 'txn_ref',
       header: 'Reference',
       render: (row) => (
-        <div>
-          <p className="font-mono text-xs font-semibold text-ink">{row.txn_ref}</p>
-          <p className="text-[11px] text-ink-subtle">{row.channel}</p>
+        <div className="min-w-0 max-w-[140px]">
+          <p className="truncate font-mono text-xs font-semibold text-ink" title={row.txn_ref}>
+            {row.txn_ref}
+          </p>
+          <p className="truncate text-[11px] text-ink-subtle">{row.channel}</p>
         </div>
       ),
     },
@@ -137,9 +206,11 @@ export function ReviewQueuePage() {
       key: 'customer',
       header: 'Customer',
       render: (row) => (
-        <div>
-          <p className="font-medium text-ink">{row.customer_name}</p>
-          <p className="font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
+        <div className="min-w-0 max-w-[170px]">
+          <p className="truncate font-medium text-ink" title={row.customer_name}>
+            {row.customer_name}
+          </p>
+          <p className="truncate font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
         </div>
       ),
     },
@@ -147,9 +218,14 @@ export function ReviewQueuePage() {
       key: 'merchant',
       header: 'Merchant',
       render: (row) => (
-        <div>
-          <p className="font-medium text-ink">{row.merchant_name}</p>
-          <p className="text-[11px] capitalize text-ink-subtle">
+        <div className="min-w-0 max-w-[190px]">
+          <p className="truncate font-medium text-ink" title={row.merchant_name}>
+            {row.merchant_name}
+          </p>
+          <p
+            className="truncate text-[11px] capitalize text-ink-subtle"
+            title={`${row.merchant_category.replace('_', ' ')} · ${row.city}`}
+          >
             {row.merchant_category.replace('_', ' ')} · {row.city}
           </p>
         </div>
@@ -207,21 +283,27 @@ export function ReviewQueuePage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight text-ink">Review Queue</h1>
           <p className="mt-0.5 text-sm text-ink-muted">
             Inspect scored transactions, rule breakdowns, and customer behavior shifts.
           </p>
         </div>
         {canAct && (
-          <Button
-            variant="secondary"
-            loading={exporting}
-            onClick={() => void handleExportCsv()}
-          >
-            <Download className="h-4 w-4" />
-            Export CSV
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              variant="secondary"
+              loading={exporting}
+              onClick={() => void handleExportCsv()}
+            >
+              <Download className="h-4 w-4" />
+              Export CSV
+            </Button>
+            <Button variant="primary" onClick={() => setIngestOpen(true)}>
+              <PlusCircle className="h-4 w-4" />
+              New Transaction / CSV
+            </Button>
+          </div>
         )}
       </div>
 
@@ -308,27 +390,61 @@ export function ReviewQueuePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {selectedIds.length > 0 && canAct && (
-              <span className="text-xs font-medium text-ink-muted">
-                {selectedIds.length} selected
-              </span>
-            )}
-            <Button variant="ghost" size="sm" onClick={handleResetFilters}>
-              <RotateCcw className="h-3.5 w-3.5" />
-              Reset filters
+          <Button variant="ghost" size="sm" onClick={handleResetFilters}>
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset filters
+          </Button>
+        </div>
+      </Card>
+
+      {/* Bulk Action Bar */}
+      {canAct && selectedIds.length > 0 && (
+        <div
+          role="region"
+          aria-label="Bulk selection actions"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-brand/25 bg-brand-soft px-4 py-3 shadow-sm"
+        >
+          <div className="flex items-center gap-2 text-sm font-medium text-ink">
+            <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-full bg-brand px-2 text-xs font-bold text-white">
+              {selectedIds.length}
+            </span>
+            <span>
+              transaction{selectedIds.length === 1 ? '' : 's'} selected
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="success"
+              size="sm"
+              loading={bulkApproveMutation.isPending}
+              onClick={() => setBulkConfirmOpen(true)}
+            >
+              <CheckCircle2 className="h-4 w-4" />
+              Approve Selected
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setSelectedIds([])}
+            >
+              <X className="h-3.5 w-3.5" />
+              Clear
             </Button>
           </div>
         </div>
-      </Card>
+      )}
 
       {/* Queue Table */}
       <Card>
         <DataTable
           columns={columns}
-          data={data?.items ?? []}
+          data={rows}
           loading={isLoading}
-          error={error ? { message: apiErr?.message ?? 'Failed to load queue.', requestId: apiErr?.requestId } : null}
+          error={
+            error
+              ? { message: apiErr?.message ?? 'Failed to load queue.', requestId: apiErr?.requestId }
+              : null
+          }
           onRetry={() => void refetch()}
           sortBy={filters.sort_by}
           sortDir={filters.sort_dir}
@@ -346,6 +462,23 @@ export function ReviewQueuePage() {
       <TransactionDetailDrawer
         transactionId={selectedTxnId}
         onClose={() => setSelectedTxnId(null)}
+      />
+
+      <IngestTransactionModal
+        open={ingestOpen}
+        onClose={() => setIngestOpen(false)}
+        onInspectTransaction={(id) => setSelectedTxnId(id)}
+      />
+
+      <ConfirmModal
+        open={bulkConfirmOpen}
+        onClose={() => setBulkConfirmOpen(false)}
+        onConfirm={() => bulkApproveMutation.mutate(selectedIds)}
+        title={`Approve ${selectedIds.length} Selected Transaction${selectedIds.length === 1 ? '' : 's'}`}
+        message="Each selected transaction will be marked APPROVED with an audited review record. High-risk or suspicious items should be inspected individually before approving."
+        confirmLabel="Confirm Bulk Approve"
+        variant="primary"
+        loading={bulkApproveMutation.isPending}
       />
     </div>
   );

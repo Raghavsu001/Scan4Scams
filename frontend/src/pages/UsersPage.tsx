@@ -223,9 +223,9 @@ export function UsersPage() {
               <tbody className="divide-y divide-line">
                 {(users ?? []).map((u) => (
                   <tr key={u.id} className="hover:bg-slate-50">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-ink">{u.full_name}</p>
-                      <p className="text-xs text-ink-muted">
+                    <td className="max-w-[260px] px-4 py-3">
+                      <p className="truncate font-semibold text-ink" title={u.full_name}>{u.full_name}</p>
+                      <p className="truncate text-xs text-ink-muted" title={`@${u.username} · ${u.email}`}>
                         @{u.username} · {u.email}
                       </p>
                     </td>

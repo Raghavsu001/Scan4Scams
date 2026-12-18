@@ -139,7 +139,7 @@ export function OverviewPage() {
       </div>
 
       {/* KPI Row */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {isLoading || !data ? (
           Array.from({ length: 5 }).map((_, i) => (
             <Card key={i} className="p-5">
@@ -150,18 +150,25 @@ export function OverviewPage() {
           ))
         ) : (
           <>
-            <Card className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink-muted">Total Volume</span>
-                <IndianRupee className="h-4 w-4 text-ink-subtle" aria-hidden="true" />
+            <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  Total Volume
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-ink">
+                  <IndianRupee className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
-              <p className="mt-2 text-xl font-bold text-ink">
+              <p
+                className="mt-3 truncate text-lg font-bold tracking-tight text-ink 2xl:text-xl"
+                title={formatINR(data.total_volume_paise)}
+              >
                 <MoneyText paise={data.total_volume_paise} />
               </p>
-              <p className="mt-1.5 flex items-center gap-1 text-xs text-ink-muted">
+              <p className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-muted">
                 <span>{data.transaction_count} transactions</span>
                 {volumeDelta !== null && (
-                  <span className="ml-auto inline-flex items-center gap-0.5 text-[11px] font-medium text-ink-muted">
+                  <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-ink-muted">
                     {volumeDelta >= 0 ? (
                       <TrendingUp className="h-3 w-3 text-[#1E9E63]" />
                     ) : (
@@ -173,61 +180,83 @@ export function OverviewPage() {
               </p>
             </Card>
 
-            <Card className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink-muted">Pending Queue</span>
-                <Clock className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+            <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  Pending Queue
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+                  <Clock className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-money text-ink">
+              <p className="mt-3 text-2xl font-bold tabular-money text-ink">
                 {data.pending_queue_count}
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/queue?status=PENDING')}
-                className="mt-1.5 text-xs font-medium text-brand hover:underline"
+                className="mt-2 text-left text-xs font-semibold text-brand hover:underline"
               >
                 Open pending queue →
               </button>
             </Card>
 
-            <Card className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink-muted">Flag Rate</span>
-                <Flag className="h-4 w-4 text-brand" aria-hidden="true" />
+            <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  Flag Rate
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                  <Flag className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
-              <p className="mt-2 text-2xl font-bold tabular-money text-ink">
+              <p className="mt-3 text-2xl font-bold tabular-money text-ink">
                 {data.flag_rate_pct.toFixed(1)}%
               </p>
-              <p className="mt-1.5 text-xs text-ink-muted">
+              <p className="mt-2 truncate text-xs text-ink-muted" title="High / Critical or Flagged vs prior 14d">
                 {flagRateDelta !== null
                   ? `${flagRateDelta >= 0 ? '+' : ''}${flagRateDelta} pts vs prior 14d`
                   : 'High / Critical or Flagged'}
               </p>
             </Card>
 
-            <Card className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink-muted">Flagged Value</span>
-                <ShieldAlert className="h-4 w-4 text-[#D92D20]" aria-hidden="true" />
+            <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  Flagged Value
+                </span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#D92D20]">
+                  <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
-              <p className="mt-2 text-xl font-bold text-[#B42318]">
+              <p
+                className="mt-3 truncate text-lg font-bold tracking-tight text-[#B42318] 2xl:text-xl"
+                title={formatINR(data.flagged_value_paise)}
+              >
                 <MoneyText paise={data.flagged_value_paise} />
               </p>
-              <p className="mt-1.5 text-xs text-ink-muted">
+              <p className="mt-2 truncate text-xs text-ink-muted">
                 At-risk exposure under review
               </p>
             </Card>
 
-            <Card className="p-5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-ink-muted">SLA Breached Cases</span>
-                <AlertOctagon
-                  className={`h-4 w-4 ${data.sla_breached_case_count > 0 ? 'text-[#D92D20]' : 'text-[#1E9E63]'}`}
-                  aria-hidden="true"
-                />
+            <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  SLA Breached
+                </span>
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                    data.sla_breached_case_count > 0
+                      ? 'bg-red-50 text-[#D92D20]'
+                      : 'bg-emerald-50 text-[#1E9E63]'
+                  }`}
+                >
+                  <AlertOctagon className="h-4 w-4" aria-hidden="true" />
+                </span>
               </div>
               <p
-                className={`mt-2 text-2xl font-bold tabular-money ${
+                className={`mt-3 text-2xl font-bold tabular-money ${
                   data.sla_breached_case_count > 0 ? 'text-[#D92D20]' : 'text-[#1E9E63]'
                 }`}
               >
@@ -236,7 +265,7 @@ export function OverviewPage() {
               <button
                 type="button"
                 onClick={() => navigate('/cases?status=OPEN')}
-                className="mt-1.5 text-xs font-medium text-brand hover:underline"
+                className="mt-2 text-left text-xs font-semibold text-brand hover:underline"
               >
                 {data.open_case_count} open cases →
               </button>
@@ -375,7 +404,7 @@ export function OverviewPage() {
                   <YAxis
                     type="category"
                     dataKey="name"
-                    width={150}
+                    width={175}
                     tick={{ fontSize: 11, fill: '#1F2328' }}
                   />
                   <RechartsTooltip />

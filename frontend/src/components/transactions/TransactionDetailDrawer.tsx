@@ -238,7 +238,7 @@ export function TransactionDetailDrawer({
                   </p>
                 </div>
 
-                <dl className="grid grid-cols-2 gap-4 text-sm">
+                <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
                   {[
                     ['Customer', `${data.customer.name} (${data.customer.customer_code})`],
                     ['Channel', data.channel],
@@ -249,9 +249,11 @@ export function TransactionDetailDrawer({
                     ['Risk Score', `${data.risk_score} / 100`],
                     ['Scored At', formatLocalDateTime(data.scored_at)],
                   ].map(([label, val]) => (
-                    <div key={label} className="rounded-lg border border-line p-3">
-                      <dt className="text-xs text-ink-muted">{label}</dt>
-                      <dd className="mt-0.5 truncate font-medium text-ink">{val}</dd>
+                    <div key={label} className="min-w-0 overflow-hidden rounded-lg border border-line bg-white p-3">
+                      <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-muted">
+                        {label}
+                      </dt>
+                      <dd className="mt-1 break-words text-sm font-medium text-ink">{val}</dd>
                     </div>
                   ))}
                 </dl>
@@ -294,15 +296,23 @@ export function TransactionDetailDrawer({
                     {data.score_breakdown.map((hit) => (
                       <div
                         key={hit.rule_key}
-                        className="rounded-lg border border-line bg-white p-3.5 shadow-sm"
+                        className={`rounded-lg border border-line border-l-4 bg-white p-3.5 shadow-sm ${
+                          hit.points < 0
+                            ? 'border-l-[#1E9E63]'
+                            : hit.points >= 25
+                              ? 'border-l-[#D92D20]'
+                              : 'border-l-[#F5A524]'
+                        }`}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div>
-                            <p className="text-sm font-semibold text-ink">{hit.name}</p>
-                            <p className="font-mono text-[11px] text-ink-subtle">{hit.rule_key}</p>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words text-sm font-semibold text-ink">{hit.name}</p>
+                            <p className="break-all font-mono text-[11px] text-ink-subtle">
+                              {hit.rule_key}
+                            </p>
                           </div>
                           <span
-                            className={`rounded-md px-2.5 py-1 text-xs font-bold tabular-money ${
+                            className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-bold tabular-money ${
                               hit.points < 0
                                 ? 'bg-emerald-50 text-emerald-800'
                                 : hit.points >= 25
@@ -313,7 +323,9 @@ export function TransactionDetailDrawer({
                             {hit.points > 0 ? `+${hit.points}` : hit.points} pts
                           </span>
                         </div>
-                        <p className="mt-2 text-xs text-ink-muted">{hit.detail}</p>
+                        <p className="mt-2 break-words text-xs leading-relaxed text-ink-muted">
+                          {hit.detail}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -323,13 +335,13 @@ export function TransactionDetailDrawer({
 
             {activeTab === 'customer' && (
               <div className="space-y-5">
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div className="rounded-lg border border-line p-3">
+                <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  <div className="min-w-0 overflow-hidden rounded-lg border border-line p-3">
                     <span className="text-ink-muted">Customer</span>
-                    <p className="mt-0.5 text-sm font-semibold text-ink">{data.customer.name}</p>
+                    <p className="mt-0.5 break-words text-sm font-semibold text-ink">{data.customer.name}</p>
                     <p className="font-mono text-ink-subtle">{data.customer.customer_code}</p>
                   </div>
-                  <div className="rounded-lg border border-line p-3">
+                  <div className="min-w-0 overflow-hidden rounded-lg border border-line p-3">
                     <span className="text-ink-muted">Baseline Avg Spend</span>
                     <p className="mt-0.5 text-sm font-semibold text-ink">
                       <MoneyText paise={data.customer.avg_txn_paise} />
@@ -338,15 +350,15 @@ export function TransactionDetailDrawer({
                       Typical hours: {data.customer.typical_start_hour}:00–{data.customer.typical_end_hour}:00
                     </p>
                   </div>
-                  <div className="rounded-lg border border-line p-3">
+                  <div className="min-w-0 overflow-hidden rounded-lg border border-line p-3">
                     <span className="text-ink-muted">Known Devices</span>
-                    <p className="mt-0.5 font-mono text-ink">
+                    <p className="mt-0.5 break-words font-mono text-ink">
                       {data.customer.known_devices.join(', ') || 'None'}
                     </p>
                   </div>
-                  <div className="rounded-lg border border-line p-3">
+                  <div className="min-w-0 overflow-hidden rounded-lg border border-line p-3">
                     <span className="text-ink-muted">Known Cities &amp; Standing</span>
-                    <p className="mt-0.5 text-ink">{data.customer.known_cities.join(', ')}</p>
+                    <p className="mt-0.5 break-words text-ink">{data.customer.known_cities.join(', ')}</p>
                     <p className="mt-0.5 text-ink-subtle">
                       Prior flags: <strong className="text-ink">{data.customer.total_prior_flags}</strong> ·{' '}
                       Status: <strong className="text-ink">{data.customer.watchlist_status}</strong>
