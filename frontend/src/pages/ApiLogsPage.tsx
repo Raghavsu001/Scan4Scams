@@ -157,7 +157,7 @@ export function ApiLogsPage() {
                           <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-muted">
                             {formatLocalDateTime(row.timestamp)}
                           </td>
-                          <td className="max-w-[260px] truncate px-4 py-3 font-mono text-xs text-ink" title={`${row.method} ${row.path}`}>
+                          <td className="break-all px-4 py-3 font-mono text-xs text-ink">
                             <span className="mr-1.5 font-bold">{row.method}</span>
                             {row.path}
                           </td>
@@ -186,8 +186,8 @@ export function ApiLogsPage() {
                           <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-muted">
                             {row.user_role ? `${row.user_role} (#${row.user_id})` : 'anon'}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-ink-subtle">
-                            {row.request_id.slice(0, 14)}…
+                          <td className="break-all px-4 py-3 font-mono text-[11px] text-ink-subtle">
+                            {row.request_id}
                           </td>
                         </tr>
                         {expanded && (

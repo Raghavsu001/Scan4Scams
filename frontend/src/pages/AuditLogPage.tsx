@@ -228,7 +228,7 @@ export function AuditLogPage() {
                           <td className="whitespace-nowrap px-4 py-3 text-xs text-ink-muted">
                             {row.entity_type} {row.entity_id ? `#${row.entity_id}` : ''}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-mono text-xs">
+                          <td className="px-4 py-3 font-mono text-[11px]">
                             {row.request_id ? (
                               isAdmin ? (
                                 <button
@@ -237,13 +237,13 @@ export function AuditLogPage() {
                                     e.stopPropagation();
                                     navigate(`/api-logs?request_id=${encodeURIComponent(row.request_id!)}`);
                                   }}
-                                  className="inline-flex items-center gap-1 text-brand hover:underline"
+                                  className="inline-flex items-center gap-1 break-all text-left text-brand hover:underline"
                                 >
-                                  {row.request_id.slice(0, 12)}…
-                                  <ExternalLink className="h-3 w-3" />
+                                  <span>{row.request_id}</span>
+                                  <ExternalLink className="h-3 w-3 shrink-0" />
                                 </button>
                               ) : (
-                                <span className="text-ink-subtle">{row.request_id.slice(0, 12)}…</span>
+                                <span className="break-all text-ink-subtle">{row.request_id}</span>
                               )
                             ) : (
                               '—'

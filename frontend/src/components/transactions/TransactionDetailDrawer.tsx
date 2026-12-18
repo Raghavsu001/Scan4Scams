@@ -407,8 +407,8 @@ export function TransactionDetailDrawer({
                     <div className="mt-2 divide-y divide-line rounded-lg border border-line">
                       {data.recent_transactions.map((rt) => (
                         <div key={rt.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-ink">
+                          <div className="min-w-0 flex-1">
+                            <p className="break-words font-medium text-ink">
                               {rt.merchant_name} ({rt.merchant_category})
                             </p>
                             <p className="text-ink-subtle">

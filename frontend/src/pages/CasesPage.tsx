@@ -104,11 +104,11 @@ export function CasesPage() {
       key: 'customer',
       header: 'Customer',
       render: (row) => (
-        <div className="min-w-0 max-w-[180px]">
-          <p className="truncate font-medium text-ink" title={row.customer_name}>
+        <div className="min-w-[160px]">
+          <p className="break-words font-medium text-ink">
             {row.customer_name}
           </p>
-          <p className="truncate font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
+          <p className="whitespace-nowrap font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
         </div>
       ),
     },
@@ -302,13 +302,13 @@ export function CasesPage() {
             <div className="grid grid-cols-1 gap-3 rounded-card border border-line bg-slate-50 p-4 text-xs sm:grid-cols-2">
               <div className="min-w-0">
                 <span className="text-ink-muted">Total Exposure</span>
-                <p className="mt-0.5 truncate text-lg font-bold text-ink">
+                <p className="mt-0.5 text-lg font-bold text-ink">
                   <MoneyText paise={detail.total_amount_paise} />
                 </p>
               </div>
               <div className="min-w-0">
                 <span className="text-ink-muted">Customer Baseline Avg</span>
-                <p className="mt-0.5 truncate text-lg font-bold text-ink">
+                <p className="mt-0.5 text-lg font-bold text-ink">
                   <MoneyText paise={detail.customer.avg_txn_paise} />
                 </p>
               </div>
@@ -329,9 +329,9 @@ export function CasesPage() {
               <div className="mt-2 divide-y divide-line rounded-lg border border-line">
                 {detail.transactions.map((t) => (
                   <div key={t.id} className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs">
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="font-mono font-semibold text-ink">{t.txn_ref}</p>
-                      <p className="truncate text-ink-muted">
+                      <p className="break-words text-ink-muted">
                         {t.merchant_name} ({t.merchant_category}) · {t.city}
                       </p>
                     </div>

@@ -138,8 +138,8 @@ export function OverviewPage() {
         </div>
       </div>
 
-      {/* KPI Row */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {/* KPI Row — spacious 3-up / 2-up layout so full INR amounts and labels never clip */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading || !data ? (
           Array.from({ length: 5 }).map((_, i) => (
             <Card key={i} className="p-5">
@@ -152,17 +152,14 @@ export function OverviewPage() {
           <>
             <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   Total Volume
                 </span>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-ink">
                   <IndianRupee className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
-              <p
-                className="mt-3 truncate text-lg font-bold tracking-tight text-ink 2xl:text-xl"
-                title={formatINR(data.total_volume_paise)}
-              >
+              <p className="mt-3 break-words text-xl font-bold tracking-tight text-ink sm:text-2xl">
                 <MoneyText paise={data.total_volume_paise} />
               </p>
               <p className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-ink-muted">
@@ -174,7 +171,7 @@ export function OverviewPage() {
                     ) : (
                       <TrendingDown className="h-3 w-3 text-[#D92D20]" />
                     )}
-                    {volumeDelta >= 0 ? `+${volumeDelta}%` : `${volumeDelta}%`}
+                    {volumeDelta >= 0 ? `+${volumeDelta}%` : `${volumeDelta}%`} vs prior 14d
                   </span>
                 )}
               </p>
@@ -182,8 +179,8 @@ export function OverviewPage() {
 
             <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Pending Queue
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  Pending Review Queue
                 </span>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
                   <Clock className="h-4 w-4" aria-hidden="true" />
@@ -203,7 +200,7 @@ export function OverviewPage() {
 
             <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   Flag Rate
                 </span>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
@@ -213,7 +210,7 @@ export function OverviewPage() {
               <p className="mt-3 text-2xl font-bold tabular-money text-ink">
                 {data.flag_rate_pct.toFixed(1)}%
               </p>
-              <p className="mt-2 truncate text-xs text-ink-muted" title="High / Critical or Flagged vs prior 14d">
+              <p className="mt-2 text-xs text-ink-muted">
                 {flagRateDelta !== null
                   ? `${flagRateDelta >= 0 ? '+' : ''}${flagRateDelta} pts vs prior 14d`
                   : 'High / Critical or Flagged'}
@@ -222,28 +219,25 @@ export function OverviewPage() {
 
             <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                   Flagged Value
                 </span>
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-[#D92D20]">
                   <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
-              <p
-                className="mt-3 truncate text-lg font-bold tracking-tight text-[#B42318] 2xl:text-xl"
-                title={formatINR(data.flagged_value_paise)}
-              >
+              <p className="mt-3 break-words text-xl font-bold tracking-tight text-[#B42318] sm:text-2xl">
                 <MoneyText paise={data.flagged_value_paise} />
               </p>
-              <p className="mt-2 truncate text-xs text-ink-muted">
+              <p className="mt-2 text-xs text-ink-muted">
                 At-risk exposure under review
               </p>
             </Card>
 
             <Card className="flex min-w-0 flex-col justify-between p-5 transition-shadow hover:shadow-md">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  SLA Breached
+                <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                  SLA Breached Cases
                 </span>
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${

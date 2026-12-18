@@ -249,7 +249,7 @@ export function MoneyText({
   paise: number;
   className?: string;
 }) {
-  return <span className={`tabular-money font-medium ${className}`}>{formatINR(paise)}</span>;
+  return <span className={`tabular-money whitespace-nowrap font-medium ${className}`}>{formatINR(paise)}</span>;
 }
 
 export function TimeAgo({ iso }: { iso: string | null | undefined }) {
@@ -512,15 +512,15 @@ export function Drawer({
         className={`flex h-full w-full ${widthClass} flex-col bg-white shadow-drawer`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
-          <div className="min-w-0">
-            <h2 className="truncate text-lg font-semibold text-ink">{title}</h2>
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-lg font-semibold leading-snug text-ink">{title}</h2>
             {subtitle && <div className="mt-1 text-xs text-ink-muted">{subtitle}</div>}
           </div>
           <button
             type="button"
             aria-label="Close drawer"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-subtle hover:bg-slate-100 hover:text-ink"
+            className="shrink-0 rounded-lg p-1.5 text-ink-subtle hover:bg-slate-100 hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -816,7 +816,7 @@ export function DataTable<T extends { id: number | string }>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`whitespace-nowrap px-4 py-3.5 align-middle text-sm ${
+                      className={`px-4 py-3.5 align-middle text-sm ${
                         col.align === 'right' ? 'text-right' : 'text-left'
                       }`}
                     >

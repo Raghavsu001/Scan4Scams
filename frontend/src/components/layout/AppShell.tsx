@@ -91,8 +91,8 @@ export function AppShell() {
           <ShieldCheck className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold tracking-tight text-ink">SentinelPay</p>
-          <p className="truncate text-[11px] font-medium text-ink-muted">Risk Console</p>
+          <p className="text-sm font-bold tracking-tight text-ink">SentinelPay</p>
+          <p className="text-[11px] font-medium text-ink-muted">Risk Console</p>
         </div>
       </div>
 
@@ -114,7 +114,7 @@ export function AppShell() {
               }
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="truncate">{item.label}</span>
+              <span>{item.label}</span>
             </NavLink>
           );
         })}
@@ -215,10 +215,10 @@ export function AppShell() {
                   {(user?.full_name ?? 'U').slice(0, 1).toUpperCase()}
                 </span>
                 <div className="hidden text-left md:block">
-                  <p className="max-w-[140px] truncate text-xs font-semibold text-ink">
+                  <p className="whitespace-nowrap text-xs font-semibold text-ink">
                     {user?.full_name}
                   </p>
-                  <p className="max-w-[140px] truncate text-[11px] text-ink-muted">
+                  <p className="whitespace-nowrap text-[11px] text-ink-muted">
                     @{user?.username}
                   </p>
                 </div>
@@ -227,11 +227,11 @@ export function AppShell() {
               {menuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-2 w-56 rounded-card border border-line bg-white py-1.5 shadow-lg"
+                  className="absolute right-0 mt-2 w-64 rounded-card border border-line bg-white py-1.5 shadow-lg"
                 >
                   <div className="border-b border-line px-3.5 py-2">
-                    <p className="text-xs font-semibold text-ink">{user?.full_name}</p>
-                    <p className="truncate text-[11px] text-ink-muted">{user?.email}</p>
+                    <p className="break-words text-xs font-semibold text-ink">{user?.full_name}</p>
+                    <p className="break-all text-[11px] text-ink-muted">{user?.email}</p>
                   </div>
                   <button
                     type="button"

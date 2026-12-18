@@ -194,11 +194,11 @@ export function ReviewQueuePage() {
       key: 'txn_ref',
       header: 'Reference',
       render: (row) => (
-        <div className="min-w-0 max-w-[140px]">
-          <p className="truncate font-mono text-xs font-semibold text-ink" title={row.txn_ref}>
+        <div className="min-w-[120px]">
+          <p className="whitespace-nowrap font-mono text-xs font-semibold text-ink">
             {row.txn_ref}
           </p>
-          <p className="truncate text-[11px] text-ink-subtle">{row.channel}</p>
+          <p className="text-[11px] text-ink-subtle">{row.channel}</p>
         </div>
       ),
     },
@@ -206,11 +206,11 @@ export function ReviewQueuePage() {
       key: 'customer',
       header: 'Customer',
       render: (row) => (
-        <div className="min-w-0 max-w-[170px]">
-          <p className="truncate font-medium text-ink" title={row.customer_name}>
+        <div className="min-w-[150px]">
+          <p className="break-words font-medium text-ink">
             {row.customer_name}
           </p>
-          <p className="truncate font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
+          <p className="whitespace-nowrap font-mono text-[11px] text-ink-subtle">{row.customer_code}</p>
         </div>
       ),
     },
@@ -218,14 +218,11 @@ export function ReviewQueuePage() {
       key: 'merchant',
       header: 'Merchant',
       render: (row) => (
-        <div className="min-w-0 max-w-[190px]">
-          <p className="truncate font-medium text-ink" title={row.merchant_name}>
+        <div className="min-w-[170px]">
+          <p className="break-words font-medium text-ink">
             {row.merchant_name}
           </p>
-          <p
-            className="truncate text-[11px] capitalize text-ink-subtle"
-            title={`${row.merchant_category.replace('_', ' ')} · ${row.city}`}
-          >
+          <p className="break-words text-[11px] capitalize text-ink-subtle">
             {row.merchant_category.replace('_', ' ')} · {row.city}
           </p>
         </div>
